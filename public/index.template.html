@@ -5,6 +5,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
+  <script>
+    {
+      try {
+        const saved = localStorage.getItem("color-scheme");
+        if (saved === "light" || saved === "dark") {
+          document.querySelector('meta[name="color-scheme"]').content = saved;
+          document.documentElement.classList.add("theme-" + saved);
+        }
+      } catch {}
+    }
+  </script>
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f8fa">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#16181d">
   <link rel="manifest" href="site.webmanifest">
@@ -16,69 +27,137 @@
 </head>
 
 <body>
+  <a class="skip-link visually-hidden" href="#main-content">Skip to main content</a>
   <div class="wrap">
     <header>
-      <h1>I want to use…</h1>
-      <p>Pick the web features you want to use. See their <strong>Baseline</strong> status and the share of
-        <span id="usertype">all</span> users who can use your site.</p>
+      <div class="header-top">
+        <div>
+          <h1>I want to use…</h1>
+          <p>Pick the web features you want to use. See their <strong>Baseline</strong> status and the share of
+            <span id="usertype">all</span> users who can use your site.</p>
+        </div>
+        <div class="header-actions">
+          <a class="header-link" href="/llms.txt">llms.txt</a>
+          <button type="button" id="themeToggle" class="theme-toggle" aria-pressed="false">Theme: System</button>
+        </div>
+      </div>
+
       <div class="search">
-        <input id="search" type="search" list="featureList" placeholder="Add a feature — try “grid” or “:has()”"
-          autocomplete="off" aria-label="Add a feature">
+        <label for="search" class="visually-hidden">Search and filter web features</label>
+        <div class="search-box">
+          <input id="search" type="search" list="featureList"
+            placeholder="Filter or add a feature — try “grid”, “:has()”, or “webgpu” (press /)"
+            autocomplete="off" enterkeyhint="search">
+          <button type="button" id="clearSearch" class="clear-search" hidden>Clear</button>
+        </div>
+        <p class="search-hint">Press <kbd>/</kbd> to search, <kbd>Enter</kbd> to add an exact or single match, <kbd>Esc</kbd> to clear.</p>
         <datalist id="featureList"><!--@prerender:datalist--><!--/@prerender:datalist--></datalist>
       </div>
     </header>
 
-    <section class="hero" aria-live="polite">
-      <div class="requires">If you make a page that requires:
-        <ul id="usedFeatures"><li class="muted">Nothing special yet — add a feature above.</li></ul>
-      </div>
-
-      <div class="headline">
-        <span class="pct" id="share">100</span>
-        <span class="pct-label">of <strong id="usertype2">all</strong> users can use your site.</span>
-        <span class="baseline baseline-big none" id="baselineChip">Baseline: pick a feature</span>
-      </div>
-      <p class="unusable"><span id="unusableShare">0</span>% would need a fallback or polyfill.</p>
-
-      <div class="charts">
-        <div>
-          <h2>Device split</h2>
-          <p>Share of all users that can use your features, by device.</p>
-          <div id="deviceSplit"></div>
+    <main id="main-content" tabindex="-1">
+      <section class="presets-section" aria-labelledby="presets-heading">
+        <div class="section-head">
+          <h2 id="presets-heading">Curated bundles</h2>
+          <button type="button" id="clearSelection" class="clear-selection" disabled>Clear selection</button>
         </div>
-        <div>
-          <h2>Browser support</h2>
-          <p>Minimum version of each engine your selection needs.</p>
-          <div id="browserShare"></div>
+        <div class="presets-grid" id="presets"><!--@prerender:presets--><!--/@prerender:presets--></div>
+      </section>
+
+      <section class="hero" aria-live="polite" aria-labelledby="result-heading">
+        <h2 id="result-heading" class="visually-hidden">Audience share and Baseline summary</h2>
+        <div class="requires">If you make a page that requires:
+          <ul id="usedFeatures"><li class="muted">Nothing special yet — pick a bundle or add a feature below.</li></ul>
         </div>
-      </div>
-    </section>
+        <div id="featureDeepLinks" class="deep-links" hidden></div>
 
-    <section>
-      <h2>Features you can also use for free</h2>
-      <p class="muted">The browsers that already support your selection also support these without a polyfill.</p>
-      <ul class="free-list" id="freeList">
-        <li class="muted">Select some features to see what comes for free.</li>
-      </ul>
-    </section>
+        <div class="headline">
+          <span class="pct" id="share">100</span>
+          <span class="pct-label">of <strong id="usertype2">all</strong> users can use your site.</span>
+          <span class="baseline baseline-big none" id="baselineChip">Baseline: pick a feature</span>
+        </div>
+        <p class="unusable"><span id="unusableShare">0</span>% would need a fallback or polyfill.</p>
 
-    <section>
-      <h2>All web features</h2>
-      <p class="muted">Each chip shows its Baseline status and the audience you'd keep if you added it to your
-        current selection.</p>
-      <div class="filters" id="filters">
-        <button data-filter="all" aria-pressed="true">All</button>
-        <button data-filter="widely">● Widely available</button>
-        <button data-filter="newly">● Newly available</button>
-        <button data-filter="limited">● Limited</button>
-      </div>
-      <ul class="feature-grid" id="features"><!--@prerender:features--><!--/@prerender:features--></ul>
-    </section>
+        <div class="charts">
+          <div>
+            <h3>Device split</h3>
+            <p>Share of all users that can use your features, by device.</p>
+            <div id="deviceSplit"></div>
+          </div>
+          <div>
+            <h3>Browser support</h3>
+            <p>Minimum version of each engine your selection needs.</p>
+            <div id="browserShare"></div>
+          </div>
+        </div>
+
+        <div class="share-card">
+          <div class="share-card-head">
+            <div>
+              <h3>Shareable support card</h3>
+              <p class="muted">Self-contained SVG summary with zero external fonts or images.</p>
+            </div>
+            <div class="share-card-actions">
+              <button type="button" id="copySvgBtn" class="action-btn action-btn-primary">Copy SVG</button>
+              <button type="button" id="downloadSvgBtn" class="action-btn">Download SVG</button>
+              <button type="button" id="copyUrlBtn" class="action-btn">Copy link</button>
+            </div>
+          </div>
+          <p id="svgStatus" class="copy-status" role="status" aria-live="polite"></p>
+          <div class="svg-preview">
+            <img id="svgPreviewImg" alt="Shareable browser support card preview" width="760" height="392">
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="free-heading">
+        <h2 id="free-heading">Features you can also use for free</h2>
+        <p class="muted">The browsers that already support your selection also support these without a polyfill.</p>
+        <ul class="free-list" id="freeList">
+          <li class="muted">Select some features to see what comes for free.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="all-features-heading">
+        <h2 id="all-features-heading">All web features</h2>
+        <p class="muted">Each chip shows its Baseline status and the audience you'd keep if you added it to your
+          current selection.</p>
+        <div class="grid-toolbar">
+          <div class="filters" id="filters" role="group" aria-label="Filter by Baseline status">
+            <button type="button" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" data-filter="widely" aria-pressed="false">● Widely available</button>
+            <button type="button" data-filter="newly" aria-pressed="false">● Newly available</button>
+            <button type="button" data-filter="limited" aria-pressed="false">● Limited</button>
+          </div>
+          <p id="gridStatus" class="grid-status" role="status" aria-live="polite"></p>
+        </div>
+        <ul class="feature-grid" id="features"><!--@prerender:features--><!--/@prerender:features--></ul>
+        <p id="gridEmpty" class="grid-empty muted" hidden>
+          No features match your current search and filter.
+          <button type="button" id="resetFiltersBtn" class="link-btn">Reset search &amp; filter</button>
+        </p>
+      </section>
+    </main>
 
     <footer>
+      <div class="footer-observatory">
+        <p><strong>Web Platform Observatory</strong> — explore Chrome releases, stability timelines, reference docs, and live demos:</p>
+        <nav aria-label="Web Platform Observatory">
+          <ul class="footer-links">
+            <li><a href="https://chromestatuslite.com" target="_blank" rel="noopener">ChromeStatusLite ↗</a></li>
+            <li><a href="https://timetostable.com" target="_blank" rel="noopener">Time to Stable ↗</a></li>
+            <li><a href="https://gendn.dev" target="_blank" rel="noopener">gendn ↗</a></li>
+            <li><a href="https://chrome-platform-showcase.com" target="_blank" rel="noopener">Chrome Platform Showcase ↗</a></li>
+            <li><a href="/llms.txt">llms.txt</a></li>
+            <li><a href="/data/features.json">features.json</a></li>
+            <li><a href="/data/usage.json">usage.json</a></li>
+            <li><a href="https://github.com/PaulKinlan/iwanttouse.com" target="_blank" rel="noopener">GitHub ↗</a></li>
+          </ul>
+        </nav>
+      </div>
       <p>Baseline &amp; browser-support data from
-        <a href="https://github.com/web-platform-dx/web-features">web-features</a>; usage share from
-        <a href="https://caniuse.com/">caniuse.com</a>. Percentages cover the major browser engines
+        <a href="https://github.com/web-platform-dx/web-features" target="_blank" rel="noopener">web-features</a>; usage share from
+        <a href="https://caniuse.com/" target="_blank" rel="noopener">caniuse.com</a>. Percentages cover the major browser engines
         (Chrome, Edge, Firefox, Safari, and their mobile builds).</p>
     </footer>
   </div>

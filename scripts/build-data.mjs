@@ -1,9 +1,9 @@
-// Regenerates the two data files the site reads at runtime, from the
-// `web-features` (Baseline + BCD-derived min versions) and `caniuse-db`
-// (per-version usage share) npm packages.
+// Regenerates the build artifacts the site reads at runtime:
 //
 //   public/data/features.json  — feature catalog with Baseline status
 //   public/data/usage.json     — usage share for the BCD-tracked engines
+//   public/index.html          — pre-rendered feature grid, datalist, and presets
+//   public/llms.txt            — agent-readable catalog, presets, and endpoints
 //
 // Run with `npm run build`.
 
@@ -12,6 +12,8 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Engine } from "../public/js/audience.js";
+import { PRESETS } from "../public/js/presets.js";
+import { buildLlmsTxt } from "../public/js/llms.js";
 
 const require = createRequire(import.meta.url);
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -58,6 +60,15 @@ for (const [id, f] of Object.entries(webFeatures.features)) {
     group: f.group ?? null,
     caniuse: f.caniuse ?? null,
   };
+}
+
+// Fail fast if any curated preset references a missing web-features ID.
+for (const preset of PRESETS) {
+  for (const id of preset.features) {
+    if (!features[id]) {
+      throw new Error(`Preset "${preset.id}" references unknown feature ID "${id}"`);
+    }
+  }
 }
 
 // --- usage.json ----------------------------------------------------------
@@ -112,8 +123,7 @@ function prerenderIndex(root, features, usage) {
   const all = engine.allFeatures(); // [id, feature] sorted by name
 
   // Initial grid = nothing selected; each chip shows that feature's standalone
-  // audience share. Mirrors app.js renderGrid() for the empty-selection state
-  // (no checked inputs, no --chip tint; CSS falls back to the surface colour).
+  // audience share. Mirrors app.js renderGrid() for the empty-selection state.
   const grid = all
     .map(([id, f]) => {
       const pct = engine.audienceShare([id], "all");
@@ -138,6 +148,20 @@ function prerenderIndex(root, features, usage) {
     })
     .join("");
 
+  const presetsHtml = PRESETS.map((preset) => {
+    const pct = engine.audienceShare(preset.features, "all").toFixed(0);
+    const baseline = engine.combinedBaseline(preset.features);
+    const cls = baseline.status === "none" ? "limited" : baseline.status;
+    return `<button type="button" class="preset-btn" data-preset="${escapeHtml(preset.id)}" aria-pressed="false">
+      <span class="preset-top">
+        <span class="dot ${cls}" aria-hidden="true"></span>
+        <span class="preset-title">${escapeHtml(preset.title)}</span>
+        <span class="preset-pct">${pct}%</span>
+      </span>
+      <span class="preset-desc">${escapeHtml(preset.description)}</span>
+    </button>`;
+  }).join("");
+
   const index = join(root, "public", "index.html");
   // index.html is a build artifact generated from the hand-authored
   // index.template.html (mirrors how public/data/ is generated + gitignored).
@@ -145,14 +169,15 @@ function prerenderIndex(root, features, usage) {
   let html = readFileSync(template, "utf8");
   html = injectSlice(html, "prerender:features", grid);
   html = injectSlice(html, "prerender:datalist", datalist);
+  html = injectSlice(html, "prerender:presets", presetsHtml);
   writeFileSync(index, html);
-  console.log(`Pre-rendered ${all.length} features into public/index.html (raw HTML now crawlable).`);
+  console.log(`Pre-rendered ${all.length} features and ${PRESETS.length} presets into public/index.html.`);
 }
 
-// --- index.html prerender ------------------------------------------------
-// The feature grid and search datalist are rendered client-side from JSON, so a
-// crawler that doesn't run JavaScript sees only a shell. Pre-render the initial
-// (nothing-selected) grid + datalist into public/index.html between markers, so
-// the feature names, Baseline status, and audience shares are present in the raw
-// HTML that search and AI crawlers ingest. app.js replaces this on hydration.
 prerenderIndex(root, features, usage);
+
+// --- public/llms.txt -----------------------------------------------------
+const llmsPath = join(root, "public", "llms.txt");
+const llmsTxt = buildLlmsTxt({ features, usage });
+writeFileSync(llmsPath, llmsTxt);
+console.log(`Generated public/llms.txt (${Buffer.byteLength(llmsTxt)} bytes).`);
