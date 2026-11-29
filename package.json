@@ -6,10 +6,15 @@
   "private": true,
   "scripts": {
     "build": "node scripts/build-data.mjs",
-    "start": "npm run build && npx --yes serve public"
+    "test": "node --test tests/*.test.mjs",
+    "start": "npm run build && npx --yes serve public",
+    "deploy:dry-run": "npm run build && npx wrangler deploy --dry-run"
   },
   "dependencies": {
     "caniuse-db": "^1.0.30001000",
     "web-features": "^2.0.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.158.0"
   }
 }
