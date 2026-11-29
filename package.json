@@ -9,7 +9,7 @@
     "start": "npm run build && npx --yes serve public"
   },
   "dependencies": {
-    "caniuse-db": "^1.0.30001000",
-    "web-features": "^2.0.0"
+    "caniuse-db": "^1.0.30001828",
+    "web-features": "^3.48.0"
   }
 }
