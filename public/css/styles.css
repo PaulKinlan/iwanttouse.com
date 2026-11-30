@@ -53,6 +53,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   font-family: var(--font);
@@ -216,6 +220,19 @@ header p {
   color: var(--text-dim);
 }
 
+.dot {
+  flex: none;
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--baseline-limited);
+}
+
+.dot.widely { background: var(--baseline-widely); }
+.dot.newly { background: var(--baseline-newly); }
+.dot.limited { background: var(--baseline-limited); }
+
 /* --- Curated Presets --------------------------------------------------- */
 .presets-section {
   margin-bottom: 1.75rem;
@@ -292,32 +309,28 @@ header p {
 
 .preset-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.5rem;
   width: 100%;
 }
 
 .preset-top .dot {
-  flex: none;
-  width: 0.65rem;
-  height: 0.65rem;
-  border-radius: 50%;
-  background: var(--baseline-limited);
+  margin-top: 0.34em;
 }
-
-.preset-top .dot.widely { background: var(--baseline-widely); }
-.preset-top .dot.newly { background: var(--baseline-newly); }
-.preset-top .dot.limited { background: var(--baseline-limited); }
 
 .preset-title {
   flex: 1;
   font-weight: 700;
   font-size: 0.95rem;
+  line-height: 1.3;
 }
 
 .preset-pct {
+  flex: none;
+  margin-left: 0.25rem;
   font-size: 0.85rem;
   font-weight: 700;
+  line-height: 1.3;
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
 }
@@ -330,6 +343,8 @@ header p {
 
 /* --- Result hero ------------------------------------------------------- */
 .hero {
+  container-type: inline-size;
+  container-name: hero;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -345,11 +360,11 @@ header p {
 }
 
 .requires ul {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.45rem;
   list-style: none;
-  margin: 0.4rem 0 0;
+  margin: 0.45rem 0 0;
   padding: 0;
 }
 
@@ -396,22 +411,36 @@ header p {
 .baseline {
   display: inline-flex;
   align-items: center;
-  gap: 0.4em;
+  gap: 0.45em;
   padding: 0.3em 0.7em;
   border-radius: 999px;
   font-size: 0.85rem;
   font-weight: 600;
   border: 1px solid var(--border);
   background: var(--surface-2);
+  color: var(--text);
   white-space: nowrap;
 }
 
 .baseline::before {
   content: "";
+  flex: none;
   width: 0.7em;
   height: 0.7em;
   border-radius: 50%;
   background: var(--baseline-limited);
+}
+
+.baseline.widely {
+  background: light-dark(#ecfdf3, #132a1d);
+  border-color: light-dark(#bbf7d0, #234d35);
+  color: light-dark(#14532d, #bcf5d0);
+}
+
+.baseline.newly {
+  background: light-dark(#eff6ff, #16243d);
+  border-color: light-dark(#bfdbfe, #2c4775);
+  color: light-dark(#1e3a8a, #cde2ff);
 }
 
 .baseline.widely::before { background: var(--baseline-widely); }
@@ -422,6 +451,13 @@ header p {
   font-size: 1rem;
   padding: 0.45em 0.9em;
   white-space: normal;
+  align-items: center;
+  border-radius: 1.15rem;
+  line-height: 1.35;
+}
+
+.baseline-text {
+  min-width: 0;
 }
 
 .baseline .date {
@@ -434,12 +470,17 @@ header p {
   display: grid;
   gap: 1.5rem;
   grid-template-columns: 1fr;
-  container-type: inline-size;
 }
 
-@container (min-width: 640px) {
+.charts > div {
+  min-width: 0;
+}
+
+@container hero (min-width: 680px) {
   .charts {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(220px, 1fr) minmax(320px, 1.45fr);
+    align-items: start;
+    gap: 2rem;
   }
 }
 
@@ -471,6 +512,10 @@ th {
   text-transform: capitalize;
   color: var(--text-dim);
   font-weight: 600;
+}
+
+th.num {
+  white-space: nowrap;
 }
 
 td.num,
@@ -545,16 +590,16 @@ th.num {
 }
 
 .svg-preview {
-  border-radius: var(--radius);
-  overflow: hidden;
-  border: 1px solid var(--border);
-  background: #ffffff;
+  max-width: 760px;
+  border-radius: 14px;
+  filter: drop-shadow(0 2px 10px light-dark(rgb(15 23 42 / 0.08), rgb(0 0 0 / 0.35)));
 }
 
 .svg-preview img {
   display: block;
   width: 100%;
   height: auto;
+  border-radius: 14px;
 }
 
 section {
@@ -563,6 +608,12 @@ section {
 
 section > h2 {
   font-size: 1.4rem;
+}
+
+.section-count {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text-dim);
 }
 
 /* --- Feature grid ------------------------------------------------------ */
@@ -582,6 +633,9 @@ section > h2 {
 }
 
 .filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   font: inherit;
   font-size: 0.85rem;
   min-height: 44px;
@@ -597,6 +651,10 @@ section > h2 {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-contrast);
+}
+
+.filters button[aria-pressed="true"] .dot {
+  box-shadow: 0 0 0 1.5px var(--accent-contrast);
 }
 
 .grid-status {
@@ -673,16 +731,9 @@ section > h2 {
 }
 
 .feature-grid .dot {
-  flex: none;
   width: 0.7rem;
   height: 0.7rem;
-  border-radius: 50%;
-  background: var(--baseline-limited);
 }
-
-.feature-grid .dot.widely { background: var(--baseline-widely); }
-.feature-grid .dot.newly { background: var(--baseline-newly); }
-.feature-grid .dot.limited { background: var(--baseline-limited); }
 
 .feature-grid .name {
   flex: 1;
@@ -708,19 +759,25 @@ section > h2 {
 .requires button.chip {
   font: inherit;
   font-size: 0.85rem;
+  font-weight: 500;
   min-height: 36px;
   padding: 0.3em 0.75em;
   border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--accent);
-  color: var(--accent-contrast);
+  border: 1px solid light-dark(#bfd4fe, #37517a);
+  background: light-dark(#eef4ff, #1e2c44);
+  color: var(--text);
   cursor: pointer;
+}
+
+.requires button.chip:hover {
+  border-color: var(--accent);
 }
 
 .requires button.chip::after {
   content: "✕";
   font-size: 0.75em;
-  opacity: 0.85;
+  opacity: 0.7;
+  margin-left: 0.1rem;
 }
 
 .free-list {
@@ -743,8 +800,30 @@ section > h2 {
   gap: 0.5rem;
 }
 
+.free-list li.muted {
+  grid-column: 1 / -1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.free-actions {
+  margin-top: 0.85rem;
+}
+
 .muted {
   color: var(--text-dim);
+}
+
+@media (max-width: 520px) {
+  .share-card-actions {
+    width: 100%;
+  }
+
+  .share-card-actions .action-btn {
+    flex: 1 1 auto;
+    padding-inline: 0.65rem;
+  }
 }
 
 /* --- Footer & Observatory links ---------------------------------------- */
@@ -792,6 +871,7 @@ footer {
 }
 
 @media (forced-colors: active) {
+  .dot,
   .feature-grid .dot,
   .preset-top .dot,
   .baseline::before {

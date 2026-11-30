@@ -16,10 +16,14 @@ const baselineClassOf = (feature) => BASELINE_CLASS[String(feature?.baseline)] ?
 const hueFor = (pct) => Math.max(0, Math.min(120, pct * 1.2));
 const fmtDate = (iso) => (iso ? new Date(iso).getUTCFullYear() : "");
 
+const FREE_PREVIEW_LIMIT = 24;
+
 let engine;
 let activeFilter = "all";
 let searchQuery = "";
 let currentSvg = "";
+let showAllFree = false;
+let lastFreeKey = "";
 
 function selectedIds() {
   const raw = decodeURIComponent(location.hash.slice(1)).trim();
@@ -124,7 +128,7 @@ function renderPresets(ids) {
 function renderHeadline(ids) {
   const pct = engine.audienceShare(ids, deviceType);
   const share = $("share");
-  share.textContent = pct.toFixed(2);
+  share.textContent = `${pct.toFixed(2)}%`;
   share.style.color = `light-dark(hsl(${hueFor(pct)} 65% 32%), hsl(${hueFor(pct)} 70% 62%))`;
   $("unusableShare").textContent = (100 - pct).toFixed(2);
 
@@ -132,12 +136,12 @@ function renderHeadline(ids) {
   const { status, date, gatingId } = engine.combinedBaseline(ids);
   chip.className = `baseline baseline-big ${status === "none" ? "none" : status}`;
   if (status === "none") {
-    chip.textContent = "Baseline: pick a feature";
+    chip.innerHTML = '<span class="baseline-text">Baseline: pick a feature</span>';
   } else {
     const label = BASELINE_LABEL[status];
     const since = date ? ` since ${fmtDate(date)}` : "";
     const gate = gatingId ? ` · gated by ${engine.getFeature(gatingId).name}` : "";
-    chip.innerHTML = `${label}<span class="date">${escapeHtml(since + gate)}</span>`;
+    chip.innerHTML = `<span class="baseline-text">${escapeHtml(label)}<span class="date">${escapeHtml(since + gate)}</span></span>`;
   }
 }
 
@@ -151,7 +155,7 @@ function renderUsed(ids) {
         const f = engine.getFeature(id);
         const cls = baselineClassOf(f);
         return `<li><button type="button" class="chip" data-remove="${escapeHtml(id)}" aria-label="Remove ${escapeHtml(f.name)}">
-          <span class="dot ${cls}" style="width:.6em;height:.6em;border-radius:50%;display:inline-block" aria-hidden="true"></span>${escapeHtml(f.name)}</button></li>`;
+          <span class="dot ${cls}" aria-hidden="true"></span>${escapeHtml(f.name)}</button></li>`;
       })
       .join("");
   }
@@ -182,7 +186,8 @@ function renderDeviceSplit(ids) {
     (col, row) => {
       if (col === "device") {
         const url = `https://on${row.name}.iwanttouse.com/${location.hash}`;
-        return `<a href="${escapeHtml(url)}">${escapeHtml(row.name)}</a>`;
+        const label = row.name.charAt(0).toUpperCase() + row.name.slice(1);
+        return `<a href="${escapeHtml(url)}">${escapeHtml(label)}</a>`;
       }
       return `${row.share.toFixed(2)}%`;
     },
@@ -197,7 +202,11 @@ function renderBrowserShare(ids) {
     rows,
     (col, row) => {
       if (col === "browser") return escapeHtml(row.name);
-      if (col === "min version") return row.since === null ? "—" : escapeHtml(String(row.since));
+      if (col === "min version") {
+        if (row.since === null) return '<span class="muted" title="Unsupported" aria-label="Unsupported">—</span>';
+        if (row.since === 0) return '<span class="muted">Any</span>';
+        return escapeHtml(String(row.since));
+      }
       return `${row.share.toFixed(2)}%`;
     },
     (col) => col === "share" || col === "min version",
@@ -221,22 +230,49 @@ function renderSupportCard(ids) {
 }
 
 function renderFree(ids) {
+  const key = ids.join(",");
+  if (key !== lastFreeKey) {
+    lastFreeKey = key;
+    showAllFree = false;
+  }
+
   const free = engine.freeFeatures(ids);
   const list = $("freeList");
+  const countEl = $("freeCount");
+  const toggleBtn = $("toggleFreeBtn");
+
+  if (countEl) {
+    countEl.textContent = ids.length > 0 && free.length > 0 ? `(${free.length})` : "";
+  }
+
   if (ids.length === 0) {
     list.innerHTML = `<li class="muted">Select some features to see what comes for free.</li>`;
+    if (toggleBtn) toggleBtn.hidden = true;
     return;
   }
   if (free.length === 0) {
     list.innerHTML = `<li class="muted">Nothing extra is universally covered by this selection.</li>`;
+    if (toggleBtn) toggleBtn.hidden = true;
     return;
   }
-  list.innerHTML = free
+
+  const visible = showAllFree ? free : free.slice(0, FREE_PREVIEW_LIMIT);
+  list.innerHTML = visible
     .map(
       ([, f]) =>
-        `<li><span class="dot ${baselineClassOf(f)}" style="width:.6em;height:.6em;border-radius:50%;flex:none;background:var(--baseline-${baselineClassOf(f)})" aria-hidden="true"></span>${escapeHtml(f.name)}</li>`,
+        `<li><span class="dot ${baselineClassOf(f)}" aria-hidden="true"></span>${escapeHtml(f.name)}</li>`,
     )
     .join("");
+
+  if (toggleBtn) {
+    if (free.length > FREE_PREVIEW_LIMIT) {
+      toggleBtn.hidden = false;
+      toggleBtn.textContent = showAllFree ? "Show fewer" : `Show all ${free.length} free features`;
+      toggleBtn.setAttribute("aria-expanded", String(showAllFree));
+    } else {
+      toggleBtn.hidden = true;
+    }
+  }
 }
 
 function matchesSearch(id, feature, query) {
@@ -503,6 +539,11 @@ function init() {
     } catch {
       setStatusNotice("Clipboard unavailable — copy the URL from your address bar.");
     }
+  });
+
+  $("toggleFreeBtn")?.addEventListener("click", () => {
+    showAllFree = !showAllFree;
+    renderFree(selectedIds());
   });
 
   window.addEventListener("hashchange", render);
