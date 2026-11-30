@@ -105,6 +105,25 @@ test("SVG support card escapes untrusted text, avoids external assets, and rende
   assert.ok(emptySvg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"'));
   assert.ok(emptySvg.trimEnd().endsWith("</svg>"));
   assert.match(emptySvg, /100\.00%/);
+  assert.ok(emptySvg.includes("Any version"), "empty selection renders 'Any version' instead of '>= 0'");
+  assert.equal(emptySvg.includes(">= 0"), false, "empty selection must not show '>= 0'");
+  assert.match(emptySvg, /<style>[\s\S]*font-family:\s*system-ui[\s\S]*\.mono[\s\S]*\.num[\s\S]*<\/style>/);
+  assert.equal(emptySvg.includes('<rect x="1" y="1" width="758" height="54" rx="13"'), false, "header strip uses top-only rounded path");
+  assert.ok(emptySvg.includes('<path d="M 1 14 A 13 13 0 0 1 14 1 H 746 A 13 13 0 0 1 759 14 V 55 H 1 Z"'));
+
+  const descMatch = emptySvg.match(/<text x="(\d+)"[^>]*>of all users can use your site<\/text>/);
+  assert.ok(descMatch && Number(descMatch[1]) >= 240, "hero description sits >= 240px to avoid colliding with 100.00%");
+
+  for (const [label, ids, expectedText] of [
+    ["none", [], "Baseline: Universal (no extras)"],
+    ["widely", ["grid"], "Baseline: Widely available"],
+    ["newly", ["has"], "Baseline: Newly available"],
+    ["limited", ["webgpu"], "Baseline: Limited availability"],
+  ]) {
+    const stateSvg = generateSupportCardSvg({ ids, engine });
+    assert.ok(stateSvg.includes(expectedText), `baseline state "${label}" renders expected badge`);
+    assert.equal(/<image\b|@import|url\(/i.test(stateSvg), false, `baseline state "${label}" has no external assets`);
+  }
 
   const syntheticEngine = new Engine(
     {
@@ -170,6 +189,10 @@ test("generated public/index.html and wrangler.jsonc satisfy Observatory and CF 
     assert.ok(html.includes(site.url), `index.html links sibling ${site.url}`);
   }
   assert.ok(html.includes('href="/llms.txt"'), "index.html links /llms.txt");
+  assert.match(html, /<span class="pct" id="share">[^<]*%<\/span>/, "index.html #share includes % sign");
+  assert.match(html, /<span class="dot widely" aria-hidden="true"><\/span>Widely available/, "index.html filters use semantic .dot spans");
+  assert.match(html, /<span class="dot newly" aria-hidden="true"><\/span>Newly available/);
+  assert.match(html, /<span class="dot limited" aria-hidden="true"><\/span>Limited/);
 
   const wranglerRaw = readFileSync(join(root, "wrangler.jsonc"), "utf8");
   const wrangler = JSON.parse(wranglerRaw);

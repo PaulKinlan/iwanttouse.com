@@ -72,9 +72,9 @@
         <div id="featureDeepLinks" class="deep-links" hidden></div>
 
         <div class="headline">
-          <span class="pct" id="share">100</span>
+          <span class="pct" id="share">100%</span>
           <span class="pct-label">of <strong id="usertype2">all</strong> users can use your site.</span>
-          <span class="baseline baseline-big none" id="baselineChip">Baseline: pick a feature</span>
+          <span class="baseline baseline-big none" id="baselineChip"><span class="baseline-text">Baseline: pick a feature</span></span>
         </div>
         <p class="unusable"><span id="unusableShare">0</span>% would need a fallback or polyfill.</p>
 
@@ -111,11 +111,14 @@
       </section>
 
       <section aria-labelledby="free-heading">
-        <h2 id="free-heading">Features you can also use for free</h2>
+        <h2 id="free-heading">Features you can also use for free <span id="freeCount" class="section-count"></span></h2>
         <p class="muted">The browsers that already support your selection also support these without a polyfill.</p>
         <ul class="free-list" id="freeList">
           <li class="muted">Select some features to see what comes for free.</li>
         </ul>
+        <div class="free-actions">
+          <button type="button" id="toggleFreeBtn" class="action-btn" hidden></button>
+        </div>
       </section>
 
       <section aria-labelledby="all-features-heading">
@@ -125,9 +128,9 @@
         <div class="grid-toolbar">
           <div class="filters" id="filters" role="group" aria-label="Filter by Baseline status">
             <button type="button" data-filter="all" aria-pressed="true">All</button>
-            <button type="button" data-filter="widely" aria-pressed="false">● Widely available</button>
-            <button type="button" data-filter="newly" aria-pressed="false">● Newly available</button>
-            <button type="button" data-filter="limited" aria-pressed="false">● Limited</button>
+            <button type="button" data-filter="widely" aria-pressed="false"><span class="dot widely" aria-hidden="true"></span>Widely available</button>
+            <button type="button" data-filter="newly" aria-pressed="false"><span class="dot newly" aria-hidden="true"></span>Newly available</button>
+            <button type="button" data-filter="limited" aria-pressed="false"><span class="dot limited" aria-hidden="true"></span>Limited</button>
           </div>
           <p id="gridStatus" class="grid-status" role="status" aria-live="polite"></p>
         </div>
