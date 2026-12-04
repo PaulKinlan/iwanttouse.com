@@ -11,10 +11,10 @@
     "deploy:dry-run": "npm run build && npx wrangler deploy --dry-run"
   },
   "dependencies": {
-    "caniuse-db": "^1.0.30001000",
-    "web-features": "^2.0.0"
+    "caniuse-db": "^1.0.30001829",
+    "web-features": "^3.48.0"
   },
   "devDependencies": {
-    "wrangler": "^4.158.0"
+    "wrangler": "^4.169.1"
   }
 }
